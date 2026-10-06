@@ -1,10 +1,8 @@
 # TranSurv
 
-TranSurv: A Transformer-Based Deep Learning Framework for Enhanced Survival Prediction
+TranSurv: Transformer-Based Cox Regression with Generalization Bound
 
-Xuewei Cheng, Shu Kay Ng, and Hong Wang
-
-Abstract: Building a deep learning-based survival model for right-censored data that fully exploits the powerful representational capacity of deep neural networks remains highly challenging. Existing deep survival models suffer from two main limitations: (1) Cox-based models are limited in their capacity to model complex, global interactions among features; and (2) discrete-time approaches are susceptible to bias induced by time discretization and often require large sample sizes for stable estimation. To address these issues, this paper introduces TranSurv, a novel survival model based on the Transformer architecture, which employs a regularized negative log partial likelihood function to model the log-risk function. The proposed model not only captures complex nonlinear and non-proportional log-risk relationships but also employs the self-attention mechanism to efficiently characterize global dependencies among covariates. We extensively validate the effectiveness and robustness of TranSurv through comprehensive simulation studies and real-world data analyses.
+Estimating a flexible risk function from right-censored survival data remains challenging. The classical Cox proportional hazards model assumes a linear log-risk function and may therefore fail to capture complex covariate relationships, whereas discrete-time deep survival models are subject to time-discretization bias and may require large samples for stable estimation. We propose TranSurv, a Transformer-based nonparametric Cox-type model for continuous-time survival analysis. TranSurv represents the log-risk function using a self-attention architecture, enabling the modeling of nonlinear effects and global dependencies among covariates, and estimates the model through a regularized negative partial log-likelihood. We establish a nonasymptotic generalization bound for TranSurv based on Rademacher complexity, providing theoretical guarantees for a deep survival model under right censoring. Simulation studies and analyses of multiple real-world survival data sets demonstrate the predictive performance and robustness of TranSurv compared with existing survival methods.
 
 
 
