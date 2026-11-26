@@ -1,0 +1,4 @@
+risk-product: replicates 20, true pairs on top 0.80, among own covariates 1.00, median rank 1
+rho-0.5: replicates 20, true pairs on top 0.15, among own covariates 0.20, median rank 6
+risk-linear: replicates 20, true pairs on top 0.20, among own covariates 1.00, median rank 6
+add-0.5: replicates 20, true pairs on top 0.00, among own covariates 0.05, median rank 17

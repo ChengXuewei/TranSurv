@@ -1,0 +1,105 @@
+% Figure 1 of TranSurv.tex: architecture of TranSurv.  pdflatex transurv_architecture.tex
+\documentclass[border=4pt]{standalone}
+\usepackage{times}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,backgrounds,calc,decorations.pathreplacing}
+\definecolor{tsBlue}{HTML}{2A78D6}\definecolor{tsOrange}{HTML}{EB6834}
+\definecolor{tsGreen}{HTML}{1BAF7A}\definecolor{tsRed}{HTML}{E34948}
+\begin{document}
+\begin{tikzpicture}[>=Stealth, font=\footnotesize, x=1cm, y=1cm,
+  cov/.style={circle, draw=tsBlue!70, fill=tsBlue!10, line width=0.6pt, minimum size=5.4mm, inner sep=0pt},
+  tok/.style={rounded corners=1pt, draw=tsBlue!70, fill=tsBlue!16, minimum width=9.5mm, minimum height=3.4mm, inner sep=0pt},
+  sub/.style={rounded corners=2pt, draw=black!40, fill=white, line width=0.5pt, align=center, inner sep=2pt},
+  proj/.style={rounded corners=1.2pt, draw=tsOrange!70, fill=tsOrange!14, line width=0.5pt, minimum width=4.6mm, minimum height=4.6mm, inner sep=0pt},
+  arr/.style={-{Stealth[length=2.2mm,width=1.7mm]}, draw=black!60, line width=0.65pt},
+  thin/.style={-{Stealth[length=2mm,width=1.5mm]}, draw=black!55, line width=0.55pt},
+  res/.style={-{Stealth[length=2mm,width=1.5mm]}, draw=tsBlue!65, line width=0.6pt, rounded corners=3pt},
+  lab/.style={font=\scriptsize, text=black!65}]
+% ======================= (a) encoder of one subject =======================
+\node[font=\small\bfseries, text=black!75, anchor=west] at (-0.2,4.05) {(a)\ Encoder of one subject};
+\foreach \j/\lab/\y in {1/1/2.75, 2/2/2.0, 3/m/0.85} {
+  \node[cov] (x\j) at (0.2,\y) {$x_{\lab}$};
+  \node[tok] (z\j) at (1.55,\y) {};
+  \foreach \k in {0,...,4} {\pgfmathtruncatemacro{\sh}{28+12*mod(\k*(\j+2),5)} \fill[tsBlue!\sh] ($(z\j.west)+(0.07+0.17*\k,-0.1)$) rectangle ++(0.13,0.2);}
+  \draw[thin] (x\j) -- (z\j);
+}
+\node[text=black!50] at (0.2,1.5) {$\vdots$}; \node[text=black!50] at (1.55,1.5) {$\vdots$};
+\node[lab] at (0.85,3.3) {feature tokens};
+\node[lab] at (0.85,0.3) {$\mathbf z_j=x_j\mathbf e_j+\mathbf t_j$};
+\draw[decorate, decoration={brace, amplitude=3pt}, black!45, line width=0.5pt] (2.15,3.0) -- (2.15,0.6);
+% Transformer block frame and its title outside the frame
+\begin{scope}[on background layer]
+  \node[draw=tsOrange!60, fill=tsOrange!5, rounded corners=4pt, line width=0.6pt, minimum width=7.85cm, minimum height=3.5cm, anchor=south west] (blk) at (2.45,-0.12) {};
+\end{scope}
+\node[lab, anchor=south east] at ($(blk.north east)+(0,0.02)$) {one Transformer block};
+% input bus to Q, K, V
+\draw[line width=0.55pt, black!55] (2.3,1.8) -- (2.75,1.8);
+\draw[line width=0.55pt, black!55] (2.75,0.95) -- (2.75,2.65);
+\node[proj] (q) at (3.42,2.65) {$Q$}; \node[proj] (k) at (3.42,1.9) {$K$}; \node[proj] (v) at (3.42,0.95) {$V$};
+\foreach \n in {q,k,v} \draw[thin] (2.75,0 |- \n) -- (\n.west);
+% attention map across covariates
+\begin{scope}[shift={(4.15,2.8)}]
+  \foreach \i/\r in {0/{14,64,10,12},1/{58,12,24,6},2/{8,22,60,10},3/{12,8,26,54}} {
+    \foreach \v [count=\c from 0] in \r {\fill[tsOrange!\v!white, draw=white, line width=0.4pt] (\c*0.25,-\i*0.25) rectangle ++(0.25,-0.25);}
+  }
+  \coordinate (mapW1) at (0,-0.15); \coordinate (mapW2) at (0,-0.9); \coordinate (mapE) at (1.0,-0.5);
+\end{scope}
+\node[lab, anchor=south] at (4.65,2.84) {$P_a=\mathrm{softmax}(Q_aK_a^{\top}\!/\!\sqrt{d_k})$};
+\draw[thin] (q.east) -- (q.east -| mapW1);
+\draw[thin] (k.east) -- (k.east -| mapW2);
+\node[lab] at (4.65,1.55) {$H$ heads};
+\node[sub, inner sep=1.5pt] (o) at (5.8,0.95) {$P_aV_a$};
+\draw[thin] (v.east) -- (o.west);
+\draw[thin, rounded corners=2pt] (mapE) -- (5.8,2.3) -- (o.north);
+% residual sublayers
+\node[sub, minimum height=2.55cm, minimum width=5.4mm] (n1) at (7.0,1.8) {}; \node[lab, rotate=90] at (n1) {add \& LayerNorm};
+\node[sub, minimum height=1.25cm, minimum width=1.45cm] (ff) at (8.5,1.8) {feed-forward\\[1pt]$\phi(UW_1)W_2$};
+\node[sub, minimum height=2.55cm, minimum width=5.4mm] (n2) at (10.0,1.8) {}; \node[lab, rotate=90] at (n2) {add \& LayerNorm};
+\draw[res] (2.75,0.95) -- (2.75,0.12) -- (7.0,0.12) -- (n1.south);
+\draw[res] (7.38,1.8) -- (7.38,0.12) -- (10.0,0.12) -- (n2.south);
+\fill[black!60] (7.38,1.8) circle (0.9pt);
+\draw[arr] (o.east) -- (o.east -| n1.west);
+\draw[arr] (n1.east |- ff) -- (ff.west); \draw[arr] (ff.east) -- (n2.west |- ff);
+\node[lab, text=tsBlue!75!black, anchor=south] at (4.4,0.14) {residual connections};
+% pooling and readout
+\node[sub, minimum height=2.55cm, minimum width=5.4mm, fill=tsGreen!8, draw=tsGreen!60] (pool) at (11.25,1.8) {}; \node[lab, rotate=90] at (pool) {mean over tokens};
+\draw[arr] (n2.east) -- (pool.west);
+\node[circle, draw=tsGreen!75, fill=tsGreen!14, line width=0.6pt, minimum size=11.5mm, inner sep=0pt] (h) at (13.55,1.8) {$h_\theta(\mathbf x)$};
+\draw[arr] (pool.east) -- (h.west);
+\node[lab, anchor=south] at ($(pool.east)!0.5!(h.west)+(0,0.06)$) {readout};
+\node[lab, anchor=north] at ($(pool.east)!0.5!(h.west)+(0,-0.06)$) {$\gamma\,\mathbf w_{\rm out}$};
+% ======================= (b) cohort level =======================
+\node[font=\small\bfseries, text=black!75, anchor=west] at (-0.2,-0.85) {(b)\ Cohort: partial likelihood and survival prediction};
+\begin{scope}[shift={(0.05,-3.45)}]
+  \draw[-{Stealth[length=2mm,width=1.5mm]}, black!55, line width=0.55pt] (0,0) -- (3.75,0) node[right, lab] {$t$};
+  \colorlet{atrisk}{tsGreen!75}\colorlet{other}{black!22}
+  \foreach \y/\e/\ev/\c in {2.0/1.15/1/other, 1.65/3.0/0/atrisk, 1.3/1.95/1/atrisk, 0.95/3.4/1/atrisk, 0.6/0.75/0/other, 0.28/2.6/1/atrisk} {
+    \draw[line width=1.4pt, \c, line cap=round] (0,\y) -- (\e,\y);
+    \ifnum\ev=1 \fill[\c] (\e,\y) circle (2pt); \else \draw[\c, fill=white, line width=0.7pt] (\e,\y) circle (2pt); \fi
+  }
+  \draw[dashed, tsRed!80, line width=0.7pt] (1.95,2.25) -- (1.95,0) node[below, font=\scriptsize, text=tsRed!85!black] {$y_i$};
+  \node[lab, anchor=west] at (2.05,2.2) {risk set $\mathcal R(y_i)$};
+\end{scope}
+\node[sub, inner sep=3pt, anchor=west] (pl) at (4.75,-2.2) {Cox partial likelihood\\[2pt]
+  $\ell(\theta)=\sum_{i:\,\delta_i=1}\log\dfrac{e^{h_\theta(\mathbf x_i)}}{\sum_{j\in\mathcal R(y_i)}e^{h_\theta(\mathbf x_j)}}$};
+\draw[arr] (4.05,-2.2) -- (pl.west);
+\node[sub, fill=tsGreen!8, draw=tsGreen!60, anchor=west] (cal) at ($(pl.east)+(0.75,0)$) {slope $\gamma$\\Breslow $\widehat\Lambda_0$};
+\draw[arr] (pl.east) -- (cal.west);
+\coordinate (sv) at ($(cal.east)+(0.75,-1.2)$);
+\draw[arr] (cal.east) -- ($(cal.east -| sv)+(-0.1,0)$);
+\begin{scope}[shift={(sv)}]
+  \draw[-{Stealth[length=2mm,width=1.5mm]}, black!55, line width=0.55pt] (0,0) -- (1.95,0) node[right, lab] {$t$};
+  \draw[-{Stealth[length=2mm,width=1.5mm]}, black!55, line width=0.55pt] (0,0) -- (0,1.7);
+  \draw[tsBlue, line width=0.9pt] (0,1.5) -- (0.3,1.5) -- (0.3,1.32) -- (0.75,1.32) -- (0.75,1.18) -- (1.2,1.18) -- (1.2,1.06) -- (1.8,1.06);
+  \draw[tsRed!85!black, line width=0.9pt] (0,1.5) -- (0.3,1.5) -- (0.3,0.98) -- (0.75,0.98) -- (0.75,0.6) -- (1.2,0.6) -- (1.2,0.4) -- (1.8,0.4);
+  \node[lab, anchor=west] at (0.08,1.86) {$\widehat S(t\mid\mathbf x)$};
+\end{scope}
+% link from the encoder output to the cohort row, with its label beside the line
+\coordinate (dn) at ($(pl.north east)+(-0.7,0)$);
+\draw[black!55, line width=0.6pt, dashed, rounded corners=4pt] (h.south) -- (h.south |- 0,-0.5) -- (dn |- 0,-0.5);
+\draw[black!55, line width=0.6pt, dashed, -{Stealth[length=2.2mm,width=1.7mm]}] (dn |- 0,-0.5) -- (dn);
+\node[lab, anchor=south] at ($(dn |- 0,-0.47)!0.5!(h.south |- 0,-0.47)$) {the same encoder scores every subject};
+\end{tikzpicture}
+\end{document}
